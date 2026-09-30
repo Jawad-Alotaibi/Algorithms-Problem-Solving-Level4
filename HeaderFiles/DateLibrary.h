@@ -35,11 +35,16 @@ namespace DateLibrary
         return d;
     }
 
+    short DayOrder(stDate date)
+    {
+        return DayOrder(date.year, date.month, date.day);
+    }
+
     string DayName(short dayOrder)
     {
         // return the day name based on the returend index from dayOrder function
         string dayNames[] = {"Sunday", "Monday", "Tuesday",
-                             "Thursday", "Wenesday", "Friday", "Saturday"};
+                             "Wenesday", "Thursday", "Friday", "Saturday"};
 
         return dayNames[dayOrder];
     }
@@ -111,23 +116,6 @@ namespace DateLibrary
             PrintMonthCalender(i, year);
         }
     }
-    // My Solution
-    //  int TotalNumberOfDaysFromSpecificDate(short year, short month, short day)
-    //  {
-    //      short totalDays = 0;
-    //      short numberOfDaysInMonth = 0;
-    //      for (short i = 1; i <= month; i++)
-    //      {
-    //          if (i == month)
-    //          {
-    //              totalDays += day;
-    //              break;
-    //          }
-    //          totalDays += NumberOfDaysInMonth(year, i);
-    //      }
-
-    //     return totalDays;
-    // }
 
     int NumberOfDaysFromTheBeginingOfTheYear(short year, short month, short day)
     {
@@ -595,4 +583,64 @@ namespace DateLibrary
     {
         date.year -= 1000;
         return date;
-    }}
+    }
+
+    bool isEndOfWeek(stDate date)
+    {
+        return DayOrder(date) == 6;
+    }
+
+    bool isWeekend(stDate date)
+    {
+        int orderOfDayInweek = DayOrder(date);
+        return (orderOfDayInweek == 5 || orderOfDayInweek == 6);
+    }
+
+     bool isBusinessDay(stDate date)
+    {
+       return !isWeekend(date);
+    }
+
+    
+    int DaysUntilTheEndOfWeek(stDate date)
+    {
+        return 6 - DayOrder(date); // 0 means sunday monday
+        
+    }
+
+    int DaysUntilTheEndOfMonth(stDate date)
+    {
+        return NumberOfDaysInMonth(date.year, date.month) - date.day;
+    }
+
+    int DaysUntilTheEndOfYear(stDate date)
+    {
+        stDate endOfYearDate;
+
+        endOfYearDate.year = date.year;
+        endOfYearDate.month = 12;
+        endOfYearDate.day = 31;
+
+        return CalculateDifferenceInDays(date, endOfYearDate, true);
+
+    }
+
+    int CalculateVacations(stDate dateFrom, stDate dateTo)
+    {
+        int differenceBetweenDates = CalculateDifferenceInDays(dateFrom, dateTo);
+        int countActualVacations = 0;
+
+       for (short i = 0; i < differenceBetweenDates; i++)
+       {
+            if(isBusinessDay(dateFrom))
+            {
+                countActualVacations++;
+            }
+            dateFrom = IncreaseDateByOneDay(dateFrom);
+       }
+        return countActualVacations;
+    }
+}
+
+
+
