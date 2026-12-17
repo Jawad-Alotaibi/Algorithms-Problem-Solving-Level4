@@ -12,8 +12,7 @@ using namespace std;
 using namespace StringLibrary;
 using namespace FileLibrary;
 
-const string FILENAME = "../clients.txt";
-
+const string FILENAME = "clients.txt";
 namespace BankLibrary
 {
 

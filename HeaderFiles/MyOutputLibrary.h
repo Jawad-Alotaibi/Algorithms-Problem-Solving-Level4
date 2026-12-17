@@ -133,4 +133,10 @@ void printVecotrContent(vector<string> vWords)
     }
 }
 
+void PrintDate(DateLibrary::stDate date)
+{
+    cout << "Day:" << date.day << endl;
+    cout << "Month:" << date.month << endl;
+    cout << "Year:" << date.year << endl;
+}
 }

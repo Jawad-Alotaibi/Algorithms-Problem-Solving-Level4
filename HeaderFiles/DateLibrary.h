@@ -2,6 +2,7 @@
 
 #include <iostream>
 #include <ctime>
+#include "StringLibrary.h"
 
 using namespace std;
 
@@ -13,6 +14,18 @@ namespace DateLibrary
         int day;
         int month;
         int year;
+    };
+    
+    enum enCompareCases {
+        Before = -1,
+        Equal = 0,
+        After = 1
+    };
+
+    struct stPeriod
+    {
+        stDate dateFrom;
+        stDate dateTo;
     };
 
     string formatDate(int year, int month, int day)
@@ -596,16 +609,14 @@ namespace DateLibrary
         return (orderOfDayInweek == 5 || orderOfDayInweek == 6);
     }
 
-     bool isBusinessDay(stDate date)
+    bool isBusinessDay(stDate date)
     {
-       return !isWeekend(date);
+        return !isWeekend(date);
     }
 
-    
     int DaysUntilTheEndOfWeek(stDate date)
     {
         return 6 - DayOrder(date); // 0 means sunday monday
-        
     }
 
     int DaysUntilTheEndOfMonth(stDate date)
@@ -622,25 +633,195 @@ namespace DateLibrary
         endOfYearDate.day = 31;
 
         return CalculateDifferenceInDays(date, endOfYearDate, true);
-
     }
 
     int CalculateVacations(stDate dateFrom, stDate dateTo)
     {
-        int differenceBetweenDates = CalculateDifferenceInDays(dateFrom, dateTo);
         int countActualVacations = 0;
 
-       for (short i = 0; i < differenceBetweenDates; i++)
-       {
-            if(isBusinessDay(dateFrom))
-            {
+        while (CheckDate1LessThanDate2(dateFrom, dateTo))
+        {
+            if (isBusinessDay(dateFrom))
                 countActualVacations++;
-            }
             dateFrom = IncreaseDateByOneDay(dateFrom);
-       }
+        }
+
         return countActualVacations;
     }
+
+    stDate CalculateVacationReturnDate(stDate dateFrom, short vacationDays)
+    {
+        short weekEndCounter = 0;
+        // remove the weekends from the started date
+        while (isWeekend(dateFrom))
+        {
+            dateFrom = IncreaseDateByOneDay(dateFrom);
+        }
+
+        // The previous loop increase the date until the first bussnies day then it will loop over the vacation days + weekends counter
+        // means if vacation days = 23 we will add 8 because each weekend has two days vacation in the last result will be vacationDays + weekendCounter will equal = 30 days
+        for (short i = 1; i <= vacationDays + weekEndCounter; i++)
+        {
+            if (isWeekend(dateFrom))
+            {
+                weekEndCounter++;
+            }
+            dateFrom = IncreaseDateByOneDay(dateFrom);
+        }
+
+        // Handle the case if the return date is in weekend we will increase it until first bussnies date
+        while (isWeekend(dateFrom))
+        {
+            IncreaseDateByOneDay(dateFrom);
+        }
+        return dateFrom;
+    }
+
+    bool CheckDate1AfterThanDate2(stDate date1, stDate date2)
+    {
+        return (!CheckDate1LessThanDate2(date1, date2) && !isDatesEqualEachOther(date1, date2));
+    }
+
+    // to declare a function <Return type> <Function Name>(<Parameters>) {Body}
+    enCompareCases CompareDates(stDate date1, stDate date2)
+    {
+        if (CheckDate1LessThanDate2(date1, date2))
+        {
+            return enCompareCases::Before;
+        }
+        else if (CheckDate1AfterThanDate2(date1, date2))
+        {
+            return enCompareCases::After;
+        }
+        
+        return enCompareCases::Equal;
+    }
+
+    bool IsOverLap(stPeriod period1, stPeriod period2)
+    {
+        if (CompareDates(period2.dateTo, period1.dateFrom) == enCompareCases::Before || CompareDates(period2.dateFrom, period1.dateTo) == enCompareCases::After)
+        {
+            return false;
+        }
+        return true;
+    }
+
+    short PeriodLength(stPeriod period, bool includeEndDay = false)
+    {
+        return CalculateDifferenceInDays(period.dateFrom, period.dateTo, includeEndDay);
+    }
+
+    bool IsDateInPeriod(stDate dateToCheck, stPeriod period)
+    {
+        return !(CompareDates(dateToCheck, period.dateFrom) == enCompareCases::Before || CompareDates(dateToCheck, period.dateTo) == enCompareCases::After);
+    }
+
+    int CountOverLapDays(stPeriod period1, stPeriod period2)
+    {
+        int period1Length = PeriodLength(period1, true);
+        int period2Length = PeriodLength(period2, true);
+        int overlapDaysCount = 0;
+
+        if (!IsOverLap(period1, period2))
+        {
+            return 0;
+        }
+        
+        if(period1Length < period2Length)
+        {
+            while (CheckDate1LessThanDate2(period1.dateFrom, period1.dateTo))
+            {
+                if(IsDateInPeriod(period1.dateFrom, period2))
+                {
+                    overlapDaysCount++;
+                }
+
+                period1.dateFrom = IncreaseDateByOneDay(period1.dateFrom);
+            }
+        }
+        else
+        {
+            while (CheckDate1LessThanDate2(period2.dateFrom, period2.dateTo))
+            {
+                if(IsDateInPeriod(period2.dateFrom, period1))
+                {
+                    overlapDaysCount++;
+                }
+
+                period2.dateFrom = IncreaseDateByOneDay(period2.dateFrom);
+            }
+            
+        }
+
+        return overlapDaysCount;
+    }
+
+    bool IsValidDate(stDate date)
+    {
+        if (date.day < 1 || date.day > 31)
+        {
+            return false;
+        }
+
+        if (date.month < 1 || date.month > 12)
+        {
+            return false;
+        }
+
+        if (date.month == 2)
+        {
+            if (isLeapYear(date.year))
+            {
+                if (date.day > 29)
+                {
+                    return false;
+                }
+                else
+                {
+                    if (date.day > 28)
+                    {
+                        return false;
+                    }
+                    
+                }
+                
+            }
+            
+        }
+
+        int numberOfDaysInTheMonth = NumberOfDaysInMonth(date.year, date.month);
+        
+        if(date.day > numberOfDaysInTheMonth)
+        {
+            return false;
+        }
+        return true;
+    }
+
+    stDate StringToDate(string date)
+    {
+        stDate dateStruct;
+
+        vector<string> vDate = StringLibrary::splitString(date, "/");
+        dateStruct.day = stoi(vDate[0]);
+        dateStruct.month = stoi(vDate[1]);
+        dateStruct.year = stoi(vDate[2]);
+
+        return dateStruct;
+    }
+
+    string DateToString(stDate date)
+    {
+        return to_string(date.day) + "/" + to_string(date.month) + "/" + to_string(date.year);
+    }
+
+    string FormatDate(stDate date, string format = "dd/mm/yyyy")
+    {
+        string formattedDateString = "";
+        formattedDateString = StringLibrary::replaceWord(format, "dd", to_string(date.day));
+        formattedDateString = StringLibrary::replaceWord(formattedDateString, "mm", to_string(date.month));
+        formattedDateString = StringLibrary::replaceWord(formattedDateString, "yyyy", to_string(date.year));
+        
+        return formattedDateString;
+    }
 }
-
-
-

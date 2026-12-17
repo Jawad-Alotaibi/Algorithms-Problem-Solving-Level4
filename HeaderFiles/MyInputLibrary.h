@@ -53,7 +53,7 @@ namespace MyInputLibrary
 
         cout << message;
         cin >> s1;
-
+        
         return s1;
     }
 
@@ -83,5 +83,17 @@ namespace MyInputLibrary
         cin >> Date.year;
 
         return Date;
+    }
+
+    DateLibrary::stPeriod ReadPeriod()
+    {
+       DateLibrary::stPeriod period;
+
+        cout << "Enter Start Date: \n";
+        period.dateFrom = MyInputLibrary::ReadFullDate();
+        cout << "Enter End Date: \n";
+        period.dateTo= MyInputLibrary::ReadFullDate();
+
+        return period;
     }
 }
